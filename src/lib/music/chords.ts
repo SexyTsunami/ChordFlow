@@ -358,6 +358,94 @@ export function suggestCapos(
     .slice(0, limit);
 }
 
+/**
+ * Intervals above the root that make up a chord quality.
+ * Used for piano diagrams — guitar shapes live in `diagrams.ts`.
+ */
+function intervalsForQuality(quality: string): number[] {
+  const q = quality.trim().replace(/^-/, "m").replace(/[()]/g, "");
+  const table: Array<[RegExp, number[]]> = [
+    [/^(m|min|minor)7b5$/i, [0, 3, 6, 10]],
+    [/^(ø)/, [0, 3, 6, 10]],
+    [/^(o7|°7|dim7)$/i, [0, 3, 6, 9]],
+    [/^(°|dim|o)$/i, [0, 3, 6]],
+    [/^(\+|aug|#5)$/i, [0, 4, 8]],
+    [/^(m|min|minor)(maj|M)7$/i, [0, 3, 7, 11]],
+    [/^(m|min|minor)13$/i, [0, 3, 7, 10, 2, 5, 9]],
+    [/^(m|min|minor)11$/i, [0, 3, 7, 10, 2, 5]],
+    [/^(m|min|minor)9$/i, [0, 3, 7, 10, 2]],
+    [/^(m|min|minor)6$/i, [0, 3, 7, 9]],
+    [/^(m|min|minor)7$/i, [0, 3, 7, 10]],
+    [/^(m|min|minor)(add)?9$/i, [0, 3, 7, 2]],
+    [/^(m|min|minor)$/i, [0, 3, 7]],
+    [/^(maj|M|△|Δ)9$/i, [0, 4, 7, 11, 2]],
+    [/^(maj|M|△|Δ)7$/i, [0, 4, 7, 11]],
+    [/^9sus4?$/i, [0, 5, 7, 10, 2]],
+    [/^7sus4?$/i, [0, 5, 7, 10]],
+    [/^sus2$/i, [0, 2, 7]],
+    [/^sus4?$/i, [0, 5, 7]],
+    [/^add9$/i, [0, 4, 7, 2]],
+    [/^add11$/i, [0, 4, 7, 5]],
+    [/^6\/?9$/i, [0, 4, 7, 9, 2]],
+    [/^6$/i, [0, 4, 7, 9]],
+    [/^13$/i, [0, 4, 7, 10, 2, 9]],
+    [/^11$/i, [0, 4, 7, 10, 2, 5]],
+    [/^7#9$/i, [0, 4, 7, 10, 3]],
+    [/^7b9$/i, [0, 4, 7, 10, 1]],
+    [/^7(#5|aug|\+)$/i, [0, 4, 8, 10]],
+    [/^7b5$/i, [0, 4, 6, 10]],
+    [/^9$/i, [0, 4, 7, 10, 2]],
+    [/^7$/i, [0, 4, 7, 10]],
+    [/^5$/i, [0, 7]],
+  ];
+  for (const [pattern, intervals] of table) {
+    if (pattern.test(q)) return intervals;
+  }
+  if (!q || /^(maj|major|M)$/.test(q)) return [0, 4, 7];
+  if (/^m/i.test(q) && !/^maj/i.test(q)) return [0, 3, 7];
+  return [0, 4, 7];
+}
+
+export type ChordTone = {
+  pc: number;
+  name: string;
+  role: "root" | "bass" | "tone";
+};
+
+function spellFromRoot(rootText: string, preferFlats?: boolean): boolean {
+  if (typeof preferFlats === "boolean") return preferFlats;
+  return rootText.includes("b");
+}
+
+/** Pitch classes sounded by a chord symbol, root first, then ascending. */
+export function chordTonePitchClasses(symbol: string): number[] | null {
+  const parsed = parseChord(symbol);
+  if (!parsed) return null;
+  const pcs = new Set(
+    intervalsForQuality(parsed.quality).map((interval) => (parsed.rootPc + interval) % 12),
+  );
+  if (parsed.bassPc !== null) pcs.add(parsed.bassPc);
+  return [...pcs].sort((a, b) => {
+    const da = (a - parsed.rootPc + 12) % 12;
+    const db = (b - parsed.rootPc + 12) % 12;
+    return da - db;
+  });
+}
+
+/** Named chord tones for a piano diagram, spelled from the written root. */
+export function chordTones(symbol: string, preferFlats?: boolean): ChordTone[] | null {
+  const parsed = parseChord(symbol);
+  const pcs = chordTonePitchClasses(symbol);
+  if (!parsed || !pcs) return null;
+  const flats = spellFromRoot(parsed.rootText, preferFlats);
+  return pcs.map((pc) => {
+    let role: ChordTone["role"] = "tone";
+    if (pc === parsed.rootPc) role = "root";
+    else if (parsed.bassPc !== null && pc === parsed.bassPc) role = "bass";
+    return { pc, name: noteName(pc, flats), role };
+  });
+}
+
 /** Collect the distinct chord symbols used by an arrangement, in order. */
 export function uniqueChords(chords: string[]): string[] {
   const seen = new Set<string>();

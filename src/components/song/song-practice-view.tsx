@@ -40,7 +40,7 @@ import {
   Skeleton,
 } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/toast";
-import { semitonesBetween, uniqueChords } from "@/lib/music/chords";
+import { capoShape, semitonesBetween, transposeChord, uniqueChords } from "@/lib/music/chords";
 import { arrangementForPlay, collectChords, transposeArrangement } from "@/lib/music/chordsheet";
 import {
   arrangementSearchLinks,
@@ -49,6 +49,7 @@ import {
 import { createId, errorMessage, nowIso } from "@/lib/utils";
 import { ArrangementEditor } from "./arrangement-editor";
 import { ChordDiagramRow } from "./chord-diagram";
+import { ChordInspectDialog } from "./chord-inspect";
 import { ChordSheet, sectionAnchorId } from "./chord-sheet";
 import { PracticeDock } from "./practice-dock";
 import { FavoriteButton } from "./song-list";
@@ -181,7 +182,24 @@ function SongWorkspace({
     () => (viewed ? uniqueChords(collectChords(viewed)) : []),
     [viewed],
   );
-  const diagramActive = activeChord;
+  const guitarChord = activeChord
+    ? capo > 0
+      ? capoShape(activeChord, capo, { preferFlats: preferences.preferFlats })
+      : activeChord
+    : null;
+  const diagramActive = guitarChord;
+
+  function selectSoundingChord(chord: string) {
+    setActiveChord(chord);
+  }
+
+  function selectFingeredChord(shape: string) {
+    setActiveChord(
+      capo > 0
+        ? transposeChord(shape, capo, { preferFlats: preferences.preferFlats })
+        : shape,
+    );
+  }
 
   const hasPinyin = Boolean(
     viewed?.sections.some((section) => section.lines.some((line) => line.pinyin)),
@@ -431,7 +449,7 @@ function SongWorkspace({
                 showTranslation={showTranslation}
                 plainMode={preferences.plainMode}
                 activeChord={activeChord}
-                onChordSelect={setActiveChord}
+                onChordSelect={selectSoundingChord}
                 loopSectionId={loopSectionId}
               />
             </div>
@@ -448,6 +466,7 @@ function SongWorkspace({
                       chords={diagramChords}
                       size="sm"
                       activeChord={diagramActive}
+                      onChordSelect={selectFingeredChord}
                     />
                     {capo > 0 ? (
                       <p className="mt-3 text-[11px] leading-relaxed text-ink-faint">
@@ -510,6 +529,7 @@ function SongWorkspace({
                 chords={diagramChords}
                 size="sm"
                 activeChord={diagramActive}
+                onChordSelect={selectFingeredChord}
               />
             </div>
           ) : null}
@@ -548,6 +568,14 @@ function SongWorkspace({
           onCreate={() => startEditor(null)}
         />
       )}
+
+      <ChordInspectDialog
+        chord={activeChord}
+        guitarChord={guitarChord}
+        capo={capo}
+        preferFlats={preferences.preferFlats}
+        onClose={() => setActiveChord(null)}
+      />
 
       <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <DialogContent className="max-w-md">

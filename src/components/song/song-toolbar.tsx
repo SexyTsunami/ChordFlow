@@ -6,6 +6,7 @@ import {
   Guitar,
   Languages,
   LayoutList,
+  Mic,
   Minus,
   Plus,
   RotateCcw,
@@ -126,6 +127,16 @@ export function SongToolbar(props: SongToolbarProps) {
     [chords, preferFlats],
   );
 
+  const onSingingKey = Boolean(
+    singingKey && currentKey && semitonesBetween(currentKey, singingKey) === 0,
+  );
+
+  function goToSingingKey() {
+    if (!originalKey || !singingKey) return;
+    const delta = semitonesBetween(originalKey, singingKey);
+    if (delta !== null) onTransposeChange(delta);
+  }
+
   return (
     <div className="sticky top-[53px] z-20 -mx-4 mb-5 border-y border-line bg-canvas/90 px-3 py-2.5 backdrop-blur lg:top-[57px] lg:-mx-6 lg:px-6">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
@@ -198,17 +209,25 @@ export function SongToolbar(props: SongToolbarProps) {
           ) : null}
           {currentKey && onSaveSingingKey ? (
             <Button
-              variant={singingKey === currentKey ? "secondary" : "ghost"}
+              variant={onSingingKey ? "secondary" : "ghost"}
               size="sm"
               onClick={() =>
-                onSaveSingingKey(singingKey === currentKey ? null : currentKey)
+                onSaveSingingKey(onSingingKey ? null : currentKey)
               }
             >
-              {singingKey === currentKey ? `Singing ${currentKey}` : "Save singing key"}
+              {onSingingKey ? `Singing ${singingKey}` : "Save singing key"}
             </Button>
           ) : null}
-          {singingKey && singingKey !== currentKey ? (
-            <Badge tone="sage">saved {singingKey}</Badge>
+          {singingKey && !onSingingKey ? (
+            <Button
+              variant="subtle"
+              size="sm"
+              onClick={goToSingingKey}
+              aria-label={`Go to singing key ${singingKey}`}
+            >
+              <Mic />
+              Go to {singingKey}
+            </Button>
           ) : null}
           {originalKey ? (
             <Badge tone="outline" className="hidden sm:inline-flex">

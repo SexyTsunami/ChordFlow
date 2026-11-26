@@ -68,7 +68,8 @@ function ChordToken({
     <button
       type="button"
       onClick={() => onSelect(chord)}
-      title={`Show the ${chord} diagram`}
+      title={`How to play ${chord}`}
+      aria-haspopup="dialog"
       className={cn(
         "chord-token -mx-0.5 rounded px-0.5 transition-colors hover:bg-amber/15",
         active && "bg-amber/20",

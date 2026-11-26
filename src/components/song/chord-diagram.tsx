@@ -212,11 +212,13 @@ export function ChordDiagramRow({
   chords,
   size = "md",
   activeChord,
+  onChordSelect,
   className,
 }: {
   chords: string[];
   size?: "sm" | "md" | "lg";
   activeChord?: string | null;
+  onChordSelect?: (chord: string) => void;
   className?: string;
 }) {
   const diagrams = React.useMemo(
@@ -233,17 +235,32 @@ export function ChordDiagramRow({
 
   return (
     <div className={cn("flex flex-wrap gap-x-4 gap-y-3", className)}>
-      {diagrams.map(({ chord }) => (
-        <div
-          key={chord}
-          className={cn(
-            "rounded-lg px-1.5 py-1 transition-colors",
-            activeChord === chord ? "bg-amber/12 ring-1 ring-amber/30" : "",
-          )}
-        >
-          <ChordDiagramView chord={chord} size={size} />
-        </div>
-      ))}
+      {diagrams.map(({ chord }) => {
+        const active = activeChord === chord;
+        const classNames = cn(
+          "rounded-lg px-1.5 py-1 transition-colors",
+          active ? "bg-amber/12 ring-1 ring-amber/30" : "",
+          onChordSelect && "hover:bg-amber/10",
+        );
+        if (onChordSelect) {
+          return (
+            <button
+              key={chord}
+              type="button"
+              onClick={() => onChordSelect(chord)}
+              title={`Show how to play ${chord}`}
+              className={classNames}
+            >
+              <ChordDiagramView chord={chord} size={size} />
+            </button>
+          );
+        }
+        return (
+          <div key={chord} className={classNames}>
+            <ChordDiagramView chord={chord} size={size} />
+          </div>
+        );
+      })}
     </div>
   );
 }
