@@ -6,7 +6,9 @@ import {
   describeDiagram,
   diagramNotes,
   getChordDiagram,
+  getUkuleleDiagram,
   type ChordDiagram as Diagram,
+  type ChordInstrument,
 } from "@/lib/music/diagrams";
 
 /**
@@ -17,32 +19,37 @@ import {
  * `aria-label` describing the shape string by string.
  */
 
-const STRINGS = 6;
 const FRETS = 5;
 
 export function ChordDiagramView({
   chord,
   size = "md",
   showNotes = false,
+  instrument = "guitar",
   className,
 }: {
   chord: string;
   size?: "sm" | "md" | "lg";
   showNotes?: boolean;
+  instrument?: ChordInstrument;
   className?: string;
 }) {
-  const diagram = React.useMemo(() => getChordDiagram(chord), [chord]);
+  const diagram = React.useMemo(
+    () => (instrument === "ukulele" ? getUkuleleDiagram(chord) : getChordDiagram(chord)),
+    [chord, instrument],
+  );
   if (!diagram) return null;
 
+  const stringCount = diagram.frets.length;
   const dims = {
-    sm: { w: 56, h: 70, pad: 8, label: 9, dot: 4.2 },
-    md: { w: 76, h: 94, pad: 10, label: 10, dot: 5.4 },
-    lg: { w: 104, h: 128, pad: 12, label: 12, dot: 7 },
+    sm: { w: instrument === "ukulele" ? 48 : 56, h: 70, pad: 8, label: 9, dot: 4.2 },
+    md: { w: instrument === "ukulele" ? 64 : 76, h: 94, pad: 10, label: 10, dot: 5.4 },
+    lg: { w: instrument === "ukulele" ? 88 : 104, h: 128, pad: 12, label: 12, dot: 7 },
   }[size];
 
   const gridW = dims.w - dims.pad * 2;
   const gridH = dims.h - dims.pad * 2 - dims.label * 1.6;
-  const stringGap = gridW / (STRINGS - 1);
+  const stringGap = stringCount > 1 ? gridW / (stringCount - 1) : gridW;
   const fretGap = gridH / FRETS;
   const top = dims.pad + dims.label * 1.6;
 
@@ -125,7 +132,7 @@ export function ChordDiagramView({
         ))}
 
         {/* Strings */}
-        {Array.from({ length: STRINGS }).map((_, i) => (
+        {Array.from({ length: stringCount }).map((_, i) => (
           <line
             key={`s${i}`}
             x1={dims.pad + i * stringGap}

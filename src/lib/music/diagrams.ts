@@ -16,11 +16,13 @@ export type Barre = {
   to: number;
 };
 
+export type ChordInstrument = "guitar" | "ukulele";
+
 export type ChordDiagram = {
   name: string;
-  /** 6 entries, index 0 = low E. -1 = muted, 0 = open, n = absolute fret. */
+  /** String frets, left to right. Guitar: low E→high E. Ukulele: GCEA. */
   frets: number[];
-  /** 6 entries, 0 = no finger / open / muted, 1-4 = index…pinky. */
+  /** Matching finger numbers, 0 = no finger / open / muted, 1-4 = index…pinky. */
   fingers: number[];
   /** Lowest fret drawn on the diagram (1 for open-position shapes). */
   baseFret: number;
@@ -29,11 +31,17 @@ export type ChordDiagram = {
   bassNote?: string;
   /** Set when we had to approximate (e.g. 13th rendered as a 7th shape). */
   approximated?: boolean;
+  instrument?: ChordInstrument;
 };
 
 export const STANDARD_TUNING = ["E", "A", "D", "G", "B", "E"];
 /** Pitch classes of standard tuning, low to high. */
 const TUNING_PCS = [4, 9, 2, 7, 11, 4];
+/** Standard soprano/concert ukulele, GCEA left to right. */
+export const UKULELE_TUNING = ["G", "C", "E", "A"];
+const UKE_TUNING_PCS = [7, 0, 4, 9];
+const UKE_A_STRING_PC = 9;
+const UKE_G_STRING_PC = 7;
 
 const E_FORM_ROOT_PC = 4; // low E string
 const A_FORM_ROOT_PC = 9; // A string
@@ -122,6 +130,97 @@ const OPEN_CHORDS: Record<string, { frets: number[]; fingers: number[] }> = {
   "D/F#": { frets: [2, 0, 0, 2, 3, 2], fingers: [1, 0, 0, 2, 4, 3] },
   "Am/G": { frets: [3, 0, 2, 2, 1, 0], fingers: [3, 0, 2, 4, 1, 0] },
   "F/C": { frets: [-1, 3, 3, 2, 1, 1], fingers: [0, 3, 4, 2, 1, 1] },
+};
+
+/** Common GCEA ukulele shapes, G-C-E-A left to right. */
+const OPEN_UKE: Record<string, { frets: number[]; fingers: number[] }> = {
+  C: { frets: [0, 0, 0, 3], fingers: [0, 0, 0, 3] },
+  C7: { frets: [0, 0, 0, 1], fingers: [0, 0, 0, 1] },
+  Cmaj7: { frets: [0, 0, 0, 2], fingers: [0, 0, 0, 2] },
+  Cm: { frets: [0, 3, 3, 3], fingers: [0, 2, 3, 4] },
+  Cm7: { frets: [3, 3, 3, 3], fingers: [1, 1, 1, 1] },
+  Csus4: { frets: [0, 0, 1, 3], fingers: [0, 0, 1, 3] },
+  Cadd9: { frets: [0, 2, 0, 3], fingers: [0, 2, 0, 3] },
+  C6: { frets: [0, 0, 0, 0], fingers: [0, 0, 0, 0] },
+  "C#": { frets: [1, 1, 1, 4], fingers: [1, 1, 1, 4] },
+  Db: { frets: [1, 1, 1, 4], fingers: [1, 1, 1, 4] },
+  "C#m": { frets: [1, 1, 0, 4], fingers: [1, 2, 0, 4] },
+  Dbm: { frets: [1, 1, 0, 4], fingers: [1, 2, 0, 4] },
+  "C#7": { frets: [1, 1, 1, 2], fingers: [1, 1, 1, 2] },
+  Db7: { frets: [1, 1, 1, 2], fingers: [1, 1, 1, 2] },
+  D: { frets: [2, 2, 2, 0], fingers: [1, 2, 3, 0] },
+  Dm: { frets: [2, 2, 1, 0], fingers: [2, 3, 1, 0] },
+  D7: { frets: [2, 2, 2, 3], fingers: [1, 1, 1, 2] },
+  Dmaj7: { frets: [2, 2, 2, 4], fingers: [1, 1, 1, 3] },
+  Dm7: { frets: [2, 2, 1, 3], fingers: [2, 3, 1, 4] },
+  Dsus2: { frets: [2, 2, 0, 0], fingers: [1, 2, 0, 0] },
+  Dsus4: { frets: [0, 2, 3, 0], fingers: [0, 1, 2, 0] },
+  Eb: { frets: [0, 3, 3, 1], fingers: [0, 3, 4, 1] },
+  "D#": { frets: [0, 3, 3, 1], fingers: [0, 3, 4, 1] },
+  Ebm: { frets: [3, 3, 2, 1], fingers: [3, 4, 2, 1] },
+  "D#m": { frets: [3, 3, 2, 1], fingers: [3, 4, 2, 1] },
+  Eb7: { frets: [3, 3, 3, 4], fingers: [1, 1, 1, 2] },
+  "D#7": { frets: [3, 3, 3, 4], fingers: [1, 1, 1, 2] },
+  E: { frets: [4, 4, 4, 2], fingers: [2, 3, 4, 1] },
+  Em: { frets: [0, 4, 3, 2], fingers: [0, 3, 2, 1] },
+  E7: { frets: [1, 2, 0, 2], fingers: [1, 3, 0, 4] },
+  Em7: { frets: [0, 2, 0, 2], fingers: [0, 2, 0, 3] },
+  Emaj7: { frets: [1, 3, 0, 2], fingers: [1, 4, 0, 3] },
+  Esus4: { frets: [4, 4, 5, 2], fingers: [2, 3, 4, 1] },
+  F: { frets: [2, 0, 1, 0], fingers: [2, 0, 1, 0] },
+  Fm: { frets: [1, 0, 1, 3], fingers: [1, 0, 2, 4] },
+  F7: { frets: [2, 3, 1, 3], fingers: [2, 3, 1, 4] },
+  Fmaj7: { frets: [2, 4, 1, 0], fingers: [2, 4, 1, 0] },
+  Fm7: { frets: [1, 3, 1, 3], fingers: [1, 3, 2, 4] },
+  Fsus2: { frets: [0, 0, 1, 3], fingers: [0, 0, 1, 3] },
+  "F#": { frets: [3, 1, 2, 1], fingers: [4, 1, 3, 2] },
+  Gb: { frets: [3, 1, 2, 1], fingers: [4, 1, 3, 2] },
+  "F#m": { frets: [2, 1, 2, 0], fingers: [2, 1, 3, 0] },
+  Gbm: { frets: [2, 1, 2, 0], fingers: [2, 1, 3, 0] },
+  "F#7": { frets: [3, 4, 2, 4], fingers: [2, 3, 1, 4] },
+  Gb7: { frets: [3, 4, 2, 4], fingers: [2, 3, 1, 4] },
+  G: { frets: [0, 2, 3, 2], fingers: [0, 1, 3, 2] },
+  Gm: { frets: [0, 2, 3, 1], fingers: [0, 2, 3, 1] },
+  G7: { frets: [0, 2, 1, 2], fingers: [0, 3, 1, 2] },
+  Gmaj7: { frets: [0, 2, 2, 2], fingers: [0, 1, 2, 3] },
+  Gm7: { frets: [0, 2, 1, 1], fingers: [0, 3, 1, 2] },
+  Gsus4: { frets: [0, 2, 3, 3], fingers: [0, 1, 2, 3] },
+  "G#": { frets: [1, 3, 4, 3], fingers: [1, 2, 4, 3] },
+  Ab: { frets: [1, 3, 4, 3], fingers: [1, 2, 4, 3] },
+  "G#m": { frets: [1, 3, 4, 2], fingers: [1, 3, 4, 2] },
+  Abm: { frets: [1, 3, 4, 2], fingers: [1, 3, 4, 2] },
+  "G#7": { frets: [1, 3, 2, 3], fingers: [1, 3, 2, 4] },
+  Ab7: { frets: [1, 3, 2, 3], fingers: [1, 3, 2, 4] },
+  A: { frets: [2, 1, 0, 0], fingers: [2, 1, 0, 0] },
+  Am: { frets: [2, 0, 0, 0], fingers: [2, 0, 0, 0] },
+  A7: { frets: [0, 1, 0, 0], fingers: [0, 1, 0, 0] },
+  Amaj7: { frets: [1, 1, 0, 0], fingers: [1, 2, 0, 0] },
+  Am7: { frets: [0, 0, 0, 0], fingers: [0, 0, 0, 0] },
+  Asus2: { frets: [2, 4, 0, 0], fingers: [1, 3, 0, 0] },
+  Asus4: { frets: [2, 2, 0, 0], fingers: [1, 2, 0, 0] },
+  Bb: { frets: [3, 2, 1, 1], fingers: [3, 2, 1, 1] },
+  "A#": { frets: [3, 2, 1, 1], fingers: [3, 2, 1, 1] },
+  Bbm: { frets: [3, 1, 1, 1], fingers: [3, 1, 1, 1] },
+  "A#m": { frets: [3, 1, 1, 1], fingers: [3, 1, 1, 1] },
+  Bb7: { frets: [1, 2, 1, 1], fingers: [1, 3, 1, 1] },
+  "A#7": { frets: [1, 2, 1, 1], fingers: [1, 3, 1, 1] },
+  B: { frets: [4, 3, 2, 2], fingers: [3, 2, 1, 1] },
+  Bm: { frets: [4, 2, 2, 2], fingers: [3, 1, 1, 1] },
+  B7: { frets: [2, 3, 2, 2], fingers: [1, 3, 1, 1] },
+  Bmaj7: { frets: [3, 3, 2, 2], fingers: [2, 3, 1, 1] },
+  Bm7: { frets: [2, 2, 2, 2], fingers: [1, 1, 1, 1] },
+};
+
+const UKE_C_FORM: Record<string, Template> = {
+  maj: { offsets: [0, 0, 0, 3], fingers: [1, 1, 1, 3], rootString: 3 },
+  m: { offsets: [0, 3, 3, 3], fingers: [1, 2, 3, 4], rootString: 3 },
+  "7": { offsets: [0, 0, 0, 1], fingers: [1, 1, 1, 2], rootString: 3 },
+  m7: { offsets: [3, 3, 3, 3], fingers: [1, 1, 1, 1], rootString: 3 },
+  maj7: { offsets: [0, 0, 0, 2], fingers: [1, 1, 1, 2], rootString: 3 },
+  sus4: { offsets: [0, 0, 1, 3], fingers: [1, 1, 2, 4], rootString: 3 },
+  sus2: { offsets: [0, 2, 3, 3], fingers: [1, 2, 3, 4], rootString: 3 },
+  add9: { offsets: [0, 2, 0, 3], fingers: [1, 2, 1, 4], rootString: 3 },
+  "6": { offsets: [0, 0, 0, 0], fingers: [1, 1, 1, 1], rootString: 3 },
 };
 
 /** Map a raw chord-quality string onto one of our template keys. */
@@ -272,26 +371,128 @@ export function getChordDiagram(symbol: string): ChordDiagram | null {
   };
 }
 
+function ukeShape(
+  name: string,
+  shape: { frets: number[]; fingers: number[] },
+  extra?: { bassNote?: string; approximated?: boolean },
+): ChordDiagram {
+  const fretted = shape.frets.filter((fret) => fret > 0);
+  return {
+    name,
+    frets: shape.frets,
+    fingers: shape.fingers,
+    baseFret: baseFretFor(shape.frets),
+    barres: computeBarres(
+      shape.frets,
+      fretted.length ? Math.min(...fretted) : 0,
+    ),
+    instrument: "ukulele",
+    ...extra,
+  };
+}
+
+function ukeAFormFrets(
+  rootOnG: number,
+  key: string,
+): { frets: number[]; fingers: number[] } | null {
+  if (rootOnG < 2) return null;
+  const r = rootOnG;
+  const table: Record<string, { frets: number[]; fingers: number[] }> = {
+    maj: { frets: [r, r - 1, r - 2, r - 2], fingers: [3, 2, 1, 1] },
+    m: { frets: [r, r - 2, r - 2, r - 2], fingers: [3, 1, 1, 1] },
+    "7": { frets: [r - 2, r - 1, r - 2, r - 2], fingers: [1, 3, 1, 1] },
+    m7: { frets: [r - 2, r - 2, r - 2, r - 2], fingers: [1, 1, 1, 1] },
+    maj7: { frets: [r - 1, r - 1, r - 2, r - 2], fingers: [2, 3, 1, 1] },
+    sus2: { frets: [r, r + 2, r - 2, r - 2], fingers: [2, 4, 1, 1] },
+    sus4: { frets: [r, r, r - 2, r - 2], fingers: [2, 3, 1, 1] },
+  };
+  return table[key] ?? null;
+}
+
+/**
+ * Standard GCEA ukulele diagram. Returns `null` only when the symbol is not a chord.
+ */
+export function getUkuleleDiagram(symbol: string): ChordDiagram | null {
+  const parsed = parseChord(symbol);
+  if (!parsed) return null;
+
+  const open = OPEN_UKE[parsed.raw];
+  if (open) return ukeShape(parsed.raw, open, { bassNote: parsed.bassText ?? undefined });
+
+  const baseSymbol = `${parsed.rootText}${parsed.quality}`;
+  const baseOpen = parsed.bassText ? OPEN_UKE[baseSymbol] : undefined;
+  if (baseOpen) {
+    return ukeShape(parsed.raw, baseOpen, {
+      bassNote: parsed.bassText ?? undefined,
+      approximated: true,
+    });
+  }
+
+  const { key, approximated } = canonicalQuality(parsed.quality);
+  const cFret = ((parsed.rootPc - UKE_A_STRING_PC) % 12 + 12) % 12;
+  const aFret = ((parsed.rootPc - UKE_G_STRING_PC) % 12 + 12) % 12;
+
+  const candidates: Array<{ frets: number[]; fingers: number[]; barres: Barre[] }> = [];
+  if (UKE_C_FORM[key]) {
+    candidates.push(fromTemplate(UKE_C_FORM[key], cFret));
+  }
+  const aForm = ukeAFormFrets(aFret, key);
+  if (aForm) {
+    const fretted = aForm.frets.filter((fret) => fret > 0);
+    candidates.push({
+      ...aForm,
+      barres: computeBarres(aForm.frets, fretted.length ? Math.min(...fretted) : 0),
+    });
+  }
+  if (candidates.length === 0 && UKE_C_FORM.maj) {
+    candidates.push(fromTemplate(UKE_C_FORM.maj, cFret));
+  }
+
+  candidates.sort((left, right) => {
+    const lMax = Math.max(...left.frets);
+    const rMax = Math.max(...right.frets);
+    return lMax - rMax;
+  });
+  const chosen = candidates[0];
+  if (!chosen) return null;
+
+  return {
+    name: parsed.raw,
+    frets: chosen.frets,
+    fingers: chosen.fingers,
+    baseFret: baseFretFor(chosen.frets),
+    barres: chosen.barres,
+    bassNote: parsed.bassText ?? undefined,
+    approximated: approximated || Boolean(parsed.bassText),
+    instrument: "ukulele",
+  };
+}
+
 /** Human readable description for screen readers. */
 export function describeDiagram(diagram: ChordDiagram): string {
-  const stringNames = ["6th (low E)", "5th (A)", "4th (D)", "3rd (G)", "2nd (B)", "1st (high E)"];
+  const stringNames =
+    diagram.instrument === "ukulele"
+      ? ["4th (G)", "3rd (C)", "2nd (E)", "1st (A)"]
+      : ["6th (low E)", "5th (A)", "4th (D)", "3rd (G)", "2nd (B)", "1st (high E)"];
   const parts = diagram.frets.map((fret, i) => {
-    if (fret === -1) return `${stringNames[i]} string muted`;
-    if (fret === 0) return `${stringNames[i]} string open`;
+    if (fret === -1) return `${stringNames[i] ?? `string ${i + 1}`} muted`;
+    if (fret === 0) return `${stringNames[i] ?? `string ${i + 1}`} open`;
     const finger = diagram.fingers[i];
-    return `${stringNames[i]} string fret ${fret}${finger ? ` with finger ${finger}` : ""}`;
+    return `${stringNames[i] ?? `string ${i + 1}`} fret ${fret}${finger ? ` with finger ${finger}` : ""}`;
   });
   const barre = diagram.barres.length
     ? ` Barre across fret ${diagram.barres[0].fret}.`
     : "";
-  return `${diagram.name} chord diagram.${barre} ${parts.join(", ")}.`;
+  const instrument = diagram.instrument === "ukulele" ? "ukulele " : "";
+  return `${diagram.name} ${instrument}chord diagram.${barre} ${parts.join(", ")}.`;
 }
 
 /** Note names sounded by a diagram, low to high. Useful for the info panel. */
 export function diagramNotes(diagram: ChordDiagram, preferFlats = false): string[] {
+  const tuning = diagram.instrument === "ukulele" ? UKE_TUNING_PCS : TUNING_PCS;
   return diagram.frets
     .map((fret, i) =>
-      fret === -1 ? null : noteName(TUNING_PCS[i] + fret, preferFlats),
+      fret === -1 ? null : noteName(tuning[i] + fret, preferFlats),
     )
     .filter((n): n is string => n !== null);
 }
